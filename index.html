@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>청개구리 주의력 훈련</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; touch-action: manipulation; }
+        .btn-active:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="bg-[#F0F4FF]">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // 아이콘 컴포넌트 (SVG 직접 사용으로 오류 원천 차단)
+        const HomeIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        );
+
+        const App = () => {
+            const [view, setView] = useState('menu');
+            const [feedback, setFeedback] = useState({ message: '', type: '' });
+            const [score, setScore] = useState(0);
+            const [streak, setStreak] = useState(0);
+
+            // States
+            const [rpsTeacher, setRpsTeacher] = useState(null);
+            const [signal, setSignal] = useState('green');
+            const [command, setCommand] = useState({ text: '앉아!', icon: '🪑' });
+            const [currentCard, setCurrentCard] = useState('sun');
+
+            const showFeedback = (msg, type) => {
+                setFeedback({ message: msg, type: type });
+                if (type === 'success') {
+                    setScore(s => s + 10);
+                    setStreak(s => s + 1);
+                } else {
+                    setStreak(0);
+                }
+                setTimeout(() => setFeedback({ message: '', type: '' }), 1000);
+            };
+
+            const playRps = () => {
+                const moves = ['rock', 'paper', 'scissors'];
+                setRpsTeacher(moves[Math.floor(Math.random() * moves.length)]);
+            };
+
+            const handleRpsChoice = (playerMove) => {
+                if (!rpsTeacher) return;
+                const loseCondition = 
+                    (rpsTeacher === 'rock' && playerMove === 'scissors') ||
+                    (rpsTeacher === 'paper' && playerMove === 'rock') ||
+                    (rpsTeacher === 'scissors' && playerMove === 'paper');
+
+                if (loseCondition) showFeedback('훌륭해요! 일부러 졌네요!', 'success');
+                else showFeedback('앗! 본능적으로 이기려고 했나요?', 'error');
+            };
+
+            const toggleSignal = () => {
+                const signals = ['green', 'red', 'yellow'];
+                const nextSignal = signals[Math.floor(Math.random() * signals.length)];
+                setSignal(nextSignal);
+                
+                const commands = [
+                    { text: '앉아!', icon: '🪑' }, { text: '서!', icon: '🧍' },
+                    { text: '손 들어!', icon: '🙋' }, { text: '박수 쳐!', icon: '👏' },
+                    { text: '메롱 해!', icon: '😛' }, { text: '눈 감아!', icon: '🙈' }
+                ];
+                setCommand(commands[Math.floor(Math.random() * commands.length)]);
+            };
+
+            const checkAnswer = (answer) => {
+                const isCorrect = (currentCard === 'sun' && answer === 'night') || (currentCard === 'moon' && answer === 'day');
+                if (isCorrect) {
+                    showFeedback('정확해요! 반대로 말했어요.', 'success');
+                    setCurrentCard(currentCard === 'sun' ? 'moon' : 'sun');
+                } else {
+                    showFeedback('그림에 속았어요! 반대로 말해야 해요.', 'error');
+                }
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
+                    {/* 피드백 알림 */}
+                    {feedback.message && (
+                        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-bounce">
+                            <div className={`px-8 py-4 rounded-full shadow-2xl font-black text-xl ${feedback.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`}>
+                                {feedback.message}
+                            </div>
+                        </div>
+                    )}
+
+                    <header className="w-full max-w-2xl mb-6 bg-white p-5 rounded-3xl shadow-md flex justify-between items-center">
+                        <div>
+                            <h1 className="text-xl font-black text-indigo-700">주의력 훈련</h1>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="text-right">
+                                <div className="text-xs font-bold text-slate-400">SCORE</div>
+                                <div className="text-xl font-black text-orange-500">{score}</div>
+                            </div>
+                            {view !== 'menu' && (
+                                <button onClick={() => setView('menu')} className="bg-slate-100 p-3 rounded-2xl hover:bg-slate-200 transition-colors">
+                                    <HomeIcon />
+                                </button>
+                            )}
+                        </div>
+                    </header>
+
+                    <main className="w-full max-w-2xl">
+                        {view === 'menu' && (
+                            <div className="flex flex-col gap-4">
+                                <MenuCard title="청개구리 가위바위보" desc="무조건 져야 성공!" icon="🐸" color="bg-orange-50" onClick={() => { setView('game1'); setRpsTeacher(null); }} />
+                                <MenuCard title="행동 신호등" desc="빨간불엔 반대로 행동!" icon="🚦" color="bg-yellow-50" onClick={() => setView('game2')} />
+                                <MenuCard title="낮과 밤 거꾸로" desc="해를 보면 '밤'이라고 말하기!" icon="🌓" color="bg-blue-50" onClick={() => setView('game3')} />
+                            </div>
+                        )}
+
+                        {view === 'game1' && (
+                            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl text-center">
+                                <h2 className="text-2xl font-black mb-6">선생님을 이기지 마세요!</h2>
+                                <div className="mb-8 py-10 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-200 flex items-center justify-center min-h-[160px]">
+                                    {rpsTeacher ? (
+                                        <div className="text-8xl">{rpsTeacher === 'rock' ? '✊' : rpsTeacher === 'paper' ? '✋' : '✌️'}</div>
+                                    ) : (
+                                        <p className="text-slate-400 font-bold italic">아래 버튼을 눌러 시작!</p>
+                                    )}
+                                </div>
+                                <div className="grid grid-cols-3 gap-3 mb-8">
+                                    <button onClick={() => handleRpsChoice('rock')} className="p-6 bg-white border-2 border-slate-100 rounded-3xl text-4xl shadow-sm btn-active hover:bg-slate-50">✊</button>
+                                    <button onClick={() => handleRpsChoice('scissors')} className="p-6 bg-white border-2 border-slate-100 rounded-3xl text-4xl shadow-sm btn-active hover:bg-slate-50">✌️</button>
+                                    <button onClick={() => handleRpsChoice('paper')} className="p-6 bg-white border-2 border-slate-100 rounded-3xl text-4xl shadow-sm btn-active hover:bg-slate-50">✋</button>
+                                </div>
+                                <button onClick={playRps} className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black text-xl shadow-lg active:scale-95 transition-all">다음 패 내기</button>
+                            </div>
+                        )}
+
+                        {view === 'game2' && (
+                            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl">
+                                <div className="flex flex-col md:flex-row gap-8 items-center">
+                                    <div className="bg-slate-900 p-6 rounded-[2.5rem] flex flex-col gap-4 w-32 shrink-0 shadow-2xl">
+                                        <div className={`w-20 h-20 rounded-full transition-all duration-300 ${signal === 'red' ? 'bg-red-500 shadow-[0_0_20px_red] scale-110' : 'bg-red-950 opacity-20'}`}></div>
+                                        <div className={`w-20 h-20 rounded-full transition-all duration-300 ${signal === 'yellow' ? 'bg-yellow-400 shadow-[0_0_20px_yellow] scale-110' : 'bg-yellow-950 opacity-20'}`}></div>
+                                        <div className={`w-20 h-20 rounded-full transition-all duration-300 ${signal === 'green' ? 'bg-emerald-500 shadow-[0_0_20px_green] scale-110' : 'bg-emerald-950 opacity-20'}`}></div>
+                                    </div>
+                                    <div className="flex-grow text-center space-y-6">
+                                        <div className={`p-10 rounded-[2rem] border-4 transition-all ${signal === 'red' ? 'bg-red-50 border-red-100' : signal === 'green' ? 'bg-emerald-50 border-emerald-100' : 'bg-yellow-50 border-yellow-100'}`}>
+                                            <div className="text-7xl mb-4">{command.icon}</div>
+                                            <div className="text-4xl font-black mb-2">{command.text}</div>
+                                            <p className="font-bold text-slate-500 text-lg">
+                                                {signal === 'red' ? '빨간불: 거꾸로!' : signal === 'green' ? '초록불: 그대로!' : '노란불: 멈춰!'}
+                                            </p>
+                                        </div>
+                                        <button onClick={toggleSignal} className="w-full py-5 bg-slate-800 text-white rounded-2xl font-black text-xl active:scale-95 transition-all">규칙 바꾸기</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'game3' && (
+                            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl text-center">
+                                <div className={`w-full max-w-xs mx-auto aspect-square rounded-[2rem] flex flex-col items-center justify-center mb-10 shadow-inner transition-all duration-500 ${currentCard === 'sun' ? 'bg-sky-400' : 'bg-indigo-950'}`}>
+                                    <div className="text-9xl mb-2">{currentCard === 'sun' ? '☀️' : '🌙'}</div>
+                                    <div className="text-3xl font-black text-white">{currentCard === 'sun' ? '낮' : '밤'}</div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <button onClick={() => checkAnswer('day')} className="py-8 bg-sky-50 text-sky-600 border-2 border-sky-100 rounded-3xl font-black text-3xl active:scale-95 transition-all">낮!</button>
+                                    <button onClick={() => checkAnswer('night')} className="py-8 bg-indigo-50 text-indigo-800 border-2 border-indigo-100 rounded-3xl font-black text-3xl active:scale-95 transition-all">밤!</button>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        const MenuCard = ({ title, desc, icon, onClick, color }) => (
+            <button onClick={onClick} className={`p-6 border-2 border-white rounded-[2rem] text-left transition-all hover:scale-[1.02] shadow-sm flex items-center gap-5 active:scale-95 ${color}`}>
+                <div className="text-5xl bg-white w-20 h-20 flex items-center justify-center rounded-2xl shadow-sm shrink-0">{icon}</div>
+                <div>
+                    <h3 className="text-xl font-black text-slate-800">{title}</h3>
+                    <p className="text-slate-500 font-medium text-sm">{desc}</p>
+                </div>
+            </button>
+        );
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
